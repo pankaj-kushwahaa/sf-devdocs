@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-code="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SF Dev School — Metadata, package.xml, and the Salesforce CLI</title>
+  <meta name="description" content="A W3Schools-style guide to Salesforce metadata XML, package.xml, VS Code Org Browser, and the sf CLI, including Apex and Flow coverage rules.">
+  <meta name="theme-color" content="#04AA6D">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2304AA6D'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='14' font-family='Verdana' fill='white' font-weight='700'%3ESF%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      try {
+        var site = localStorage.getItem("sf-site-theme") || "light";
+        var code = localStorage.getItem("sf-code-theme") || "dark";
+        if (site === "dark" || site === "light") document.documentElement.setAttribute("data-theme", site);
+        if (code === "dark" || code === "light") document.documentElement.setAttribute("data-code", code);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topnav">
+    <a class="brand" href="index.html"><span class="brand-mark">SF</span> SF Dev School</a>
+    <button type="button" class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><span></span></button>
+    <nav class="nav-links" id="site-nav" aria-label="Primary">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="cli-tutorial.html">CLI Tutorial</a>
+      <a href="metadata-map.html">Metadata Map</a>
+      <div class="theme-controls">
+        <button type="button" class="theme-btn" id="site-theme-btn">Light Mode</button>
+        <button type="button" class="theme-btn" id="code-theme-btn" aria-pressed="true">Dark Code</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main" class="home-wrap">
+    <section class="hero">
+      <p class="eyebrow">Home · Core concepts and quick reference</p>
+      <h1>Metadata only moves when you name it.</h1>
+      <p class="lede">Salesforce does not download “the Account object and everything an admin thinks belongs to it.” The CLI, the manifest, and VS Code Org Browser each move exactly the metadata types you list. This site shows how those pieces fit, then gives you the commands and the bundles.</p>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="cli-tutorial.html">Section 1 — SF CLI tutorial</a>
+        <a class="btn btn-outline" href="metadata-map.html">Section 2 — Metadata map</a>
+      </div>
+    </section>
+
+    <nav class="anchor-row" aria-label="On this page">
+      <a href="#four-tools">Four tools</a>
+      <a href="#not-automatic">What a retrieve skips</a>
+      <a href="#coverage">Coverage rules</a>
+      <a href="#quick-ref">Command cheat sheet</a>
+      <a href="#next">Continue</a>
+    </nav>
+
+    <h2 id="four-tools">How the four tools work together</h2>
+    <p>Setup you build in Salesforce (objects, fields, flows, permission sets, Apex) is <strong>metadata</strong>. Records such as Accounts and Contacts are <strong>data</strong>. Metadata is stored as XML in a project. Data is queried with SOQL. Mixing those up is how a deploy “succeeds” and the feature still does not work.</p>
+
+    <div class="card-grid">
+      <article class="card">
+        <h3>Metadata XML</h3>
+        <p>The file format of setup. In a Salesforce DX project the files live under <code>force-app/main/default/</code> in <strong>source format</strong>: an Apex class is a <code>.cls</code> plus a <code>.cls-meta.xml</code>, a field is a file under <code>objects/Invoice__c/fields/</code>, a flow is one <code>.flow-meta.xml</code>. You edit these files. You do not edit a single giant org dump unless you chose the older metadata format on purpose.</p>
+      </article>
+      <article class="card">
+        <h3>package.xml</h3>
+        <p>A shopping list, not the groceries. It names metadata types and members. The CLI reads it when you pass <code>--manifest</code>. The file does not contain Apex source or field definitions. A wildcard member (<code>*</code>) means “every component of this type,” which is useful for Apex classes in a small project and dangerous for profiles and permission sets.</p>
+      </article>
+      <article class="card">
+        <h3>VS Code Org Browser</h3>
+        <p>The Salesforce Extension Pack tree of the org. Its labels are friendly names: “Lightning Pages”, “Public Groups”, “Named Credentials”. The CLI wants API names: <code>FlexiPage</code>, <code>Group</code>, <code>NamedCredential</code>. Right-click → Retrieve Source downloads that node, not the related nodes sitting next to it. Use <a href="metadata-map.html">the metadata map</a> to translate the label into the API type and the folder.</p>
+      </article>
+      <article class="card">
+        <h3>Salesforce CLI (<code>sf</code>)</h3>
+        <p>The mover. <code>sf project retrieve start</code> reads the org and writes XML into the project. <code>sf project deploy start</code> sends local XML to the org. <code>sf project deploy validate</code> is a deploy that rolls back: you get a job id and, if tests passed, <code>sf project deploy quick</code> can apply that same payload without running tests again. Nothing in the CLI infers “related” components.</p>
+      </article>
+    </div>
+
+    <h3>A change, from org to production</h3>
+    <div class="step-grid">
+      <article class="step">
+        <span class="step-num">1</span>
+        <h3>Discover</h3>
+        <p>Find the component in Org Browser or with <code>sf org list metadata</code>. Write down the API name, not only the label.</p>
+      </article>
+      <article class="step">
+        <span class="step-num">2</span>
+        <h3>Declare</h3>
+        <p>List the type and member with <code>--metadata</code>, or put them in <code>package.xml</code>. Add the related types from the map.</p>
+      </article>
+      <article class="step">
+        <span class="step-num">3</span>
+        <h3>Retrieve</h3>
+        <p>Run the retrieve against a sandbox or scratch org. Read the folders it created before you commit.</p>
+      </article>
+      <article class="step">
+        <span class="step-num">4</span>
+        <h3>Validate</h3>
+        <p>Dry-run to production with tests. Quick deploy the job id only after that validation succeeds.</p>
+      </article>
+    </div>
+
+    <div class="example">
+      <p class="example-title">Example — a manifest names types, the retrieve writes the files</p>
+      <p>This manifest asks for one class, its test, and one trigger. It will not retrieve the object, the layout, or the permission set.</p>
+    </div>
+    <div class="snippet">
+      <div class="snippet-bar"><span class="snippet-label">package.xml</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre class="code"><code data-lang="xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;Package xmlns="http://soap.sforce.com/2006/04/metadata"&gt;
+    &lt;types&gt;
+        &lt;members&gt;InvoiceService&lt;/members&gt;
+        &lt;members&gt;InvoiceServiceTest&lt;/members&gt;
+        &lt;name&gt;ApexClass&lt;/name&gt;
+    &lt;/types&gt;
+    &lt;types&gt;
+        &lt;members&gt;InvoiceTrigger&lt;/members&gt;
+        &lt;name&gt;ApexTrigger&lt;/name&gt;
+    &lt;/types&gt;
+    &lt;version&gt;66.0&lt;/version&gt;
+&lt;/Package&gt;</code></pre>
+    </div>
+    <div class="snippet">
+      <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+      <pre class="code"><code data-lang="bash">sf project retrieve start --manifest manifest/package.xml --target-org mySandbox</code></pre>
+    </div>
+
+    <h2 id="not-automatic">Why the parent does not bring the family</h2>
+    <p>A retrieve is an explicit list. Salesforce adds <strong>child metadata stored inside that type</strong>, and nothing else. A custom object retrieve in source format writes the object file plus the children that live in the object folder. A named credential retrieve writes the named credential file only.</p>
+
+    <div class="two-col">
+      <div class="note">
+        <strong>Comes with CustomObject</strong>
+        <ul>
+          <li>Custom fields</li>
+          <li>Validation rules</li>
+          <li>List views</li>
+          <li>Record types</li>
+          <li>Compact layouts</li>
+          <li>Field sets and web links</li>
+        </ul>
+        <p>They are files under <code>objects/Invoice__c/</code> because they are part of the CustomObject type in source format.</p>
+      </div>
+      <div class="warn">
+        <strong>Does not come with CustomObject</strong>
+        <ul>
+          <li>Page layouts (<code>Layout</code>)</li>
+          <li>Lightning record pages (<code>FlexiPage</code>)</li>
+          <li>Apex triggers and classes</li>
+          <li>Tabs, apps, and permission sets</li>
+          <li>Flows, workflow rules, assignment rules</li>
+          <li>Sharing rules</li>
+        </ul>
+        <p>“Rules” in Setup is four different metadata types. Only validation rules live on the object.</p>
+      </div>
+    </div>
+
+    <p>Named Credentials are the same shape of surprise. The modern credential is a <strong>four-part bundle</strong>: the Named Credential (the endpoint), the External Credential (how to authenticate), a Permission Set that grants the external credential principal, and a Remote Site Setting or CSP Trusted Site when the host is also called directly or from the browser. Retrieving “Named Credentials” in Org Browser does not select those other nodes. Callouts then fail in the target org with an authentication or unauthorized-endpoint error even though the deploy was green.</p>
+    <p>The full member lists, retrieve commands, and downloadable <code>package.xml</code> files are on the <a href="metadata-map.html">metadata map</a>. Open a row and use <strong>Related Bundle</strong>.</p>
+
+    <h2 id="coverage">Apex and Flow test coverage rules</h2>
+    <p>Sandboxes and scratch orgs will deploy Apex with <code>NoTestRun</code>. Production will not, once the payload contains Apex. Coverage is calculated on executable lines. Test methods themselves are not part of the percentage. Comments and blank lines are not executable.</p>
+    <p>The 75% Apex number is <strong>org-wide</strong> for <code>RunLocalTests</code> and <code>RunAllTestsInOrg</code>. It is <strong>not</strong> “every class must be at 75%.” A class can be low if the rest of the org carries it — except that a deploy using <code>RunSpecifiedTests</code> must cover the Apex <em>in that deployment</em>, and every trigger in the deployment must be above 0% either way. Cover each class anyway. It is the only way specified tests stay honest.</p>
+
+    <div class="table-wrap">
+      <table class="ref-table">
+        <caption class="fine">Coverage gates for production deploys and AppExchange packages</caption>
+        <thead>
+          <tr>
+            <th scope="col">Rule</th>
+            <th scope="col">Where it applies</th>
+            <th scope="col">Requirement</th>
+            <th scope="col">If you miss it</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Overall Apex coverage</td>
+            <td>Production deploy</td>
+            <td>At least <strong>75%</strong> of executable Apex in the org, excluding test methods, after the deploy.</td>
+            <td>The deploy is rejected. Sandbox deploys do not enforce this.</td>
+          </tr>
+          <tr>
+            <td>Every trigger</td>
+            <td>Production deploy</td>
+            <td>Each Apex trigger in the deploy has coverage <strong>greater than 0%</strong>.</td>
+            <td>Rejected even when the org is already above 75%.</td>
+          </tr>
+          <tr>
+            <td>Specified tests</td>
+            <td>Production with <code>RunSpecifiedTests</code></td>
+            <td>The named tests pass, cover at least 75% of the Apex <strong>in the payload</strong>, and cover every trigger in the payload.</td>
+            <td>Rejected. Naming an unrelated test class does not count.</td>
+          </tr>
+          <tr>
+            <td>Tests must pass</td>
+            <td>Any deploy that runs tests</td>
+            <td>Every test you execute finishes without a failure or an uncaught exception.</td>
+            <td>Rejected. Coverage is not checked if tests fail first.</td>
+          </tr>
+          <tr>
+            <td><code>NoTestRun</code></td>
+            <td>Production when the payload contains Apex</td>
+            <td>Not allowed. Allowed in sandboxes and scratch orgs, and for production deploys that contain no Apex.</td>
+            <td>The CLI or the Metadata API refuses the deploy.</td>
+          </tr>
+          <tr>
+            <td>Flow test coverage</td>
+            <td>Production deploy that includes flows</td>
+            <td><strong>75%</strong> of active autolaunched, schedule-triggered, and record-triggered flows have a passing Flow Test. Screen flows are outside that percentage.</td>
+            <td>The flow deploy is blocked. A failing flow test does not count as coverage.</td>
+          </tr>
+          <tr>
+            <td>Package upload</td>
+            <td>AppExchange and package versions</td>
+            <td>At least 75% of the <strong>package’s</strong> Apex is covered, and triggers in the package are covered. This is the package, not the whole subscriber org.</td>
+            <td>Creating the package version fails.</td>
+          </tr>
+          <tr>
+            <td>Security review</td>
+            <td>AppExchange</td>
+            <td>Tests do not depend on org data (<code>SeeAllData=false</code>), they respect CRUD and FLS, and packaged automation ships with tests. Flow tests belong in the package so a subscriber production org can stay above the flow gate.</td>
+            <td>Review findings, or a failed review. The 75% Apex gate has already been enforced at upload.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <strong>Check coverage before you validate.</strong> <code>sf apex run test --code-coverage</code> runs tests without deploying. Flow test coverage is visible in Setup → Flows and in the deploy error if you are under the line. Exact flow types included in the 75% can shift by release; read the deploy message if a flow deploy is blocked.
+    </div>
+
+    <h2 id="quick-ref">Quick reference</h2>
+    <p>Commands are one line so they paste into Windows PowerShell, Command Prompt, and bash. PowerShell does not continue a line with a backslash. Replace <code>myOrg</code> with your alias. The full lesson for each command is in the <a href="cli-tutorial.html">CLI tutorial</a>.</p>
+    <div class="table-wrap">
+      <table class="ref-table">
+        <thead>
+          <tr>
+            <th scope="col">Goal</th>
+            <th scope="col">Command</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>New project</td>
+            <td><code>sf project generate --name invoice-app</code></td>
+          </tr>
+          <tr>
+            <td>Log in to a sandbox</td>
+            <td><code>sf org login web --alias mySandbox --instance-url https://test.salesforce.com --set-default</code></td>
+          </tr>
+          <tr>
+            <td>Log in to production</td>
+            <td><code>sf org login web --alias myProd --instance-url https://login.salesforce.com</code></td>
+          </tr>
+          <tr>
+            <td>See authorized orgs</td>
+            <td><code>sf org list</code></td>
+          </tr>
+          <tr>
+            <td>Open an org</td>
+            <td><code>sf org open --target-org mySandbox</code></td>
+          </tr>
+          <tr>
+            <td>Retrieve one component</td>
+            <td><code>sf project retrieve start --metadata ApexClass:InvoiceService --target-org mySandbox</code></td>
+          </tr>
+          <tr>
+            <td>Retrieve a manifest</td>
+            <td><code>sf project retrieve start --manifest manifest/package.xml --target-org mySandbox</code></td>
+          </tr>
+          <tr>
+            <td>Pull tracked UI edits</td>
+            <td><code>sf project retrieve start --target-org mySandbox</code></td>
+          </tr>
+          <tr>
+            <td>Validate for production</td>
+            <td><code>sf project deploy validate --manifest manifest/package.xml --target-org myProd --test-level RunLocalTests --wait 30</code></td>
+          </tr>
+          <tr>
+            <td>Quick deploy</td>
+            <td><code>sf project deploy quick --job-id 0Af000000000000 --target-org myProd</code></td>
+          </tr>
+          <tr>
+            <td>List components of a type</td>
+            <td><code>sf org list metadata --metadata-type Flow --target-org mySandbox</code></td>
+          </tr>
+          <tr>
+            <td>SOQL</td>
+            <td><code>sf data query --query "SELECT Id, Name FROM Account LIMIT 10" --target-org mySandbox</code></td>
+          </tr>
+          <tr>
+            <td>Anonymous Apex</td>
+            <td><code>sf apex run --file scripts/apex/hello.apex --target-org mySandbox</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="warn">
+      <strong>Older <code>sfdx</code> commands still exist on some installs.</strong> New scripts should use <code>sf</code>. <code>sfdx force:source:retrieve -m ApexClass:InvoiceService</code> maps to <code>sf project retrieve start --metadata ApexClass:InvoiceService</code>. <code>sfdx force:source:deploy</code> maps to <code>sf project deploy start</code>.
+    </div>
+
+    <h2 id="next">Continue</h2>
+    <div class="card-grid">
+      <article class="card">
+        <h3>Section 1 — SF CLI tutorial</h3>
+        <p>Project setup, sandbox and production login, retrieve by name, manifest, and source tracking, then validate, quick deploy, and the test levels. Includes a command builder that writes the <code>sf</code> line as you fill the form.</p>
+        <a class="btn" href="cli-tutorial.html">Open the CLI tutorial</a>
+      </article>
+      <article class="card">
+        <h3>Section 2 — Metadata map</h3>
+        <p>Common name, Org Browser label, CLI type, and folder for the components you actually ship. Each row opens the related bundle, a retrieve command, and a <code>package.xml</code> download.</p>
+        <a class="btn" href="metadata-map.html">Open the metadata map</a>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site">
+    <div class="inner">
+      <p>SF Dev School is a static reference for Salesforce DX projects. Push this folder to a GitHub repository and turn on GitHub Pages for the branch root. There is no build step.</p>
+      <p>Commands target the <code>sf</code> CLI. API version <code>66.0</code> in the samples is a default — set the version element to the API version your org uses. Metadata coverage by release is published by Salesforce at <a href="https://developer.salesforce.com/docs/metadata-coverage" target="_blank" rel="noopener">developer.salesforce.com/docs/metadata-coverage</a>.</p>
+    </div>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-code="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SF CLI Tutorial — sf project, retrieve, validate, deploy | SF Dev School</title>
+  <meta name="description" content="A complete Salesforce CLI tutorial: org login, retrieve, source tracking, deploy validate, quick deploy, test levels, SOQL, and anonymous Apex, plus a live command builder.">
+  <meta name="theme-color" content="#04AA6D">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2304AA6D'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='14' font-family='Verdana' fill='white' font-weight='700'%3ESF%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      try {
+        var site = localStorage.getItem("sf-site-theme") || "light";
+        var code = localStorage.getItem("sf-code-theme") || "dark";
+        if (site === "dark" || site === "light") document.documentElement.setAttribute("data-theme", site);
+        if (code === "dark" || code === "light") document.documentElement.setAttribute("data-code", code);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topnav">
+    <a class="brand" href="index.html"><span class="brand-mark">SF</span> SF Dev School</a>
+    <button type="button" class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><span></span></button>
+    <nav class="nav-links" id="site-nav" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="cli-tutorial.html" aria-current="page">CLI Tutorial</a>
+      <a href="metadata-map.html">Metadata Map</a>
+      <div class="theme-controls">
+        <button type="button" class="theme-btn" id="site-theme-btn">Light Mode</button>
+        <button type="button" class="theme-btn" id="code-theme-btn" aria-pressed="true">Dark Code</button>
+      </div>
+    </nav>
+  </header>
+
+  <div class="page">
+    <button type="button" class="toc-toggle" id="toc-toggle" aria-expanded="false" aria-controls="toc">Contents</button>
+    <aside class="toc" id="toc" aria-label="On this page">
+      <p class="toc-title">Section 1</p>
+      <a href="#before-you-start">Before you start</a>
+      <a href="#generate">Project setup</a>
+      <a href="#login">Org login</a>
+      <a href="#org-list">Org list and open</a>
+      <a href="#retrieve-one">Retrieve one component</a>
+      <a href="#retrieve-many">Retrieve a bundle</a>
+      <a href="#retrieve-manifest">Retrieve with package.xml</a>
+      <a href="#source-tracking">Source tracking</a>
+      <a href="#validate">Validate</a>
+      <a href="#quick-deploy">Quick deploy</a>
+      <a href="#test-levels">Test levels</a>
+      <a href="#list-metadata">List metadata</a>
+      <a href="#data-query">SOQL</a>
+      <a href="#apex-run">Anonymous Apex</a>
+      <a href="#builder">Command builder</a>
+    </aside>
+    <main id="main" class="content">
+      <p class="eyebrow">Section 1</p>
+      <h1>Salesforce CLI (<code>sf</code>) tutorial</h1>
+      <p>Every command on this page is a real <code>sf</code> command. They are written as a single line so you can paste them into Windows PowerShell, Command Prompt, or a macOS and Linux shell. PowerShell does not treat <code>\</code> as “continue on the next line.”</p>
+      <p>Replace <code>mySandbox</code>, <code>myProd</code>, and member names with yours. <code>--target-org</code> and <code>-o</code> are the same flag.</p>
+
+      <h2 id="before-you-start">Before you start</h2>
+      <p>Install Salesforce CLI from the Salesforce CLI site, then confirm the version. You want the <code>sf</code> command, not only the older <code>sfdx</code> one.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf version</code></pre>
+      </div>
+      <div class="note">
+        <strong>Where the files go.</strong> A default project stores metadata in <code>force-app/main/default/</code>. <code>sfdx-project.json</code> sets <code>sourceApiVersion</code>. Match that version to the org when a retrieve complains about a type the version does not know.
+      </div>
+
+      <h2 id="generate">1. Project setup — <code>sf project generate</code></h2>
+      <p><code>sf project generate</code> creates a Salesforce DX project: <code>sfdx-project.json</code>, <code>force-app/main/default/</code>, <code>config/project-scratch-def.json</code>, <code>.forceignore</code>, and sample scripts under <code>scripts/</code>. The standard template may also include a <code>package.json</code> used only if you later run LWC unit tests. Retrieving and deploying metadata does not need npm.</p>
+      <div class="example">
+        <p class="example-title">Example</p>
+        <p>Create the project, then change into it. Run these as two commands.</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project generate --name invoice-app --default-package-dir force-app --template standard</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">cd invoice-app</code></pre>
+      </div>
+      <p>If <code>manifest/package.xml</code> is not in the template, create it when you want to retrieve from a list. The CLI does not require that file until you pass <code>--manifest</code>.</p>
+      <p>Set a default org after you log in so you can omit <code>--target-org</code> on later commands. Passing <code>--target-org</code> anyway is safer in scripts, because it cannot silently hit the wrong org.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf config set target-org mySandbox</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf config get target-org</code></pre>
+      </div>
+      <div class="warn">
+        <strong><code>.forceignore</code></strong> skips matching paths on retrieve and deploy. Do not ignore <code>-meta.xml</code> files. A class without its meta file will not deploy.
+      </div>
+
+      <h2 id="login">2. Org auth — <code>sf org login web</code></h2>
+      <p>Web login opens a browser. When the login finishes, the CLI stores a token on your machine and the alias you chose. You do not put the password in the project.</p>
+      <p>The instance URL decides which login screen you get:</p>
+      <ul>
+        <li><strong>Production, Developer Edition, and most Trailhead Playgrounds:</strong> <code>https://login.salesforce.com</code></li>
+        <li><strong>Sandbox</strong> (Developer, Developer Pro, Partial, Full): <code>https://test.salesforce.com</code></li>
+        <li><strong>A My Domain you already know:</strong> <code>https://mydomain.my.salesforce.com</code> or the sandbox form <code>https://mydomain--sandboxname.sandbox.my.salesforce.com</code></li>
+      </ul>
+      <p>Using the production URL against a sandbox fails even when the username and password are right. Sandbox usernames usually end in the sandbox name, such as <code>you@company.com.partial</code>.</p>
+      <div class="example">
+        <p class="example-title">Example — sandbox, and make it the default org</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org login web --alias mySandbox --instance-url https://test.salesforce.com --set-default</code></pre>
+      </div>
+      <div class="example">
+        <p class="example-title">Example — production</p>
+        <p>Do not pass <code>--set-default</code> here if your daily work happens in a sandbox. A default of production is how a retrieve overwrites a project with production XML, and how a deploy lands in the wrong place.</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org login web --alias myProd --instance-url https://login.salesforce.com</code></pre>
+      </div>
+      <h3>Scratch orgs</h3>
+      <p>Scratch orgs are already authorized when you create them. They always have source tracking. You need a Dev Hub org (a production or developer org with Dev Hub turned on) before this command works.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org create scratch --alias scratch1 --definition-file config/project-scratch-def.json --set-default --target-dev-hub myProd</code></pre>
+      </div>
+
+      <h2 id="org-list">3. <code>sf org list</code> and <code>sf org open</code></h2>
+      <p><code>sf org list</code> prints the orgs this machine is authorized to. The default org is marked. <code>--all</code> includes expired scratch orgs and sandboxes that the short list hides.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org list</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org list --all</code></pre>
+      </div>
+      <p><code>sf org open</code> opens that org in a browser using the stored token. <code>--path</code> is the part after the domain, useful when you want Setup instead of the home page.</p>
+      <div class="example">
+        <p class="example-title">Example — open the org, then open Named Credentials in Setup</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org open --target-org mySandbox</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org open --target-org mySandbox --path lightning/setup/NamedCredential/home</code></pre>
+      </div>
+
+      <h2 id="retrieve-one">4. Retrieve one component — <code>--metadata</code></h2>
+      <p><code>sf project retrieve start</code> copies metadata from the org onto disk. <code>--metadata</code> (short flag <code>-m</code>) takes <code>Type:Member</code>. Repeat the flag for each component. A comma-separated list after a single <code>--metadata</code> is not the form to rely on; the builder on this page repeats the flag for you.</p>
+      <p>The member is the API name, not the label. <code>InvoiceService</code> is the class name. <code>Invoice__c.Status__c</code> is a field. <code>Invoice__c-Invoice Layout</code> is a layout, and it must be quoted because of the space.</p>
+      <div class="example">
+        <p class="example-title">Example — one Apex class</p>
+        <p>Writes <code>force-app/main/default/classes/InvoiceService.cls</code> and <code>InvoiceService.cls-meta.xml</code>. It does not write <code>InvoiceServiceTest</code>.</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project retrieve start --metadata ApexClass:InvoiceService --target-org mySandbox</code></pre>
+      </div>
+      <div class="example">
+        <p class="example-title">Example — a layout name with a space</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project retrieve start --metadata "Layout:Invoice__c-Invoice Layout" --target-org mySandbox</code></pre>
+      </div>
+      <div class="note">
+        <strong>What “one object” includes.</strong> <code>--metadata CustomObject:Invoice__c</code> also writes fields, validation rules, list views, and record types into the object folder, because those are child metadata of <code>CustomObject</code>. It still skips layouts, Lightning pages, triggers, tabs, and permission sets. Those are other types. See <a href="index.html#not-automatic">why the parent does not bring the family</a>.
+      </div>
+
+      <h2 id="retrieve-many">5. Retrieve related components in one command</h2>
+      <p>Repeat <code>--metadata</code> once per component. The CLI retrieves that set in one job and writes each type into its own folder. This is how you pull a named credential together with the pieces that make the callout work.</p>
+      <div class="example">
+        <p class="example-title">Example — named credential bundle</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project retrieve start --metadata NamedCredential:My_API --metadata ExternalCredential:My_API_Auth --metadata PermissionSet:My_API_Access --metadata RemoteSiteSetting:My_API_Host --metadata CspTrustedSite:My_API_Browser --target-org mySandbox</code></pre>
+      </div>
+      <p>Same idea for a field that users must see. The field file does not carry field-level security or a slot on the layout.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project retrieve start --metadata CustomField:Invoice__c.Status__c --metadata PermissionSet:Invoice_Access --metadata "Layout:Invoice__c-Invoice Layout" --metadata GlobalValueSet:Invoice_Status --target-org mySandbox</code></pre>
+      </div>
+      <p>More bundles, with a short reason for each companion type, are on the <a href="metadata-map.html">metadata map</a>.</p>
+
+      <h2 id="retrieve-manifest">6. Retrieve with <code>--manifest</code></h2>
+      <p>A manifest is easier to review than a long command. Put the same types and members in <code>manifest/package.xml</code>, then point the CLI at the file. <code>--manifest</code> and <code>-x</code> are the same flag.</p>
+      <div class="example">
+        <p class="example-title">Example — package.xml for a class and its test</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">XML</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="xml">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;Package xmlns="http://soap.sforce.com/2006/04/metadata"&gt;
+    &lt;types&gt;
+        &lt;members&gt;InvoiceService&lt;/members&gt;
+        &lt;members&gt;InvoiceServiceTest&lt;/members&gt;
+        &lt;name&gt;ApexClass&lt;/name&gt;
+    &lt;/types&gt;
+    &lt;version&gt;66.0&lt;/version&gt;
+&lt;/Package&gt;</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project retrieve start --manifest manifest/package.xml --target-org mySandbox</code></pre>
+      </div>
+      <p>You can also retrieve by the folder you already have locally. <code>--source-dir</code> tells the CLI “refresh whatever metadata these paths represent.” The folder must already match source format. It will not invent related types that are not in that folder.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project retrieve start --source-dir force-app/main/default/classes --target-org mySandbox</code></pre>
+      </div>
+      <div class="danger">
+        <strong>Do not put <code>&lt;members&gt;*&lt;/members&gt;</code> on <code>Profile</code> or <code>PermissionSet</code></strong> unless you mean to download every profile or every permission set in the org. Wildcard is reasonable for <code>ApexClass</code> in a dev org you own. It is a bad default for security metadata.
+      </div>
+
+      <h2 id="source-tracking">7. Source tracking — retrieve UI edits without naming them</h2>
+      <p>Scratch orgs track source automatically. Sandboxes can track source after the org has source tracking turned on. Production does not track source. In a tracked org, a retrieve or deploy with <strong>no</strong> <code>--metadata</code>, <code>--manifest</code>, or <code>--source-dir</code> moves the changes recorded since the last sync.</p>
+      <p>That is the path for “I edited a layout in the browser, pull it into the project.” The CLI knows the layout changed. It still will not pull the permission set you did not change.</p>
+      <div class="example">
+        <p class="example-title">Example — preview, then retrieve tracked changes</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project retrieve preview --target-org mySandbox</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project retrieve start --target-org mySandbox</code></pre>
+      </div>
+      <p>The deploy side is the same shape. Preview what local edits would send, then deploy only the tracked local changes.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy preview --target-org mySandbox</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy start --target-org mySandbox</code></pre>
+      </div>
+      <div class="warn">
+        <strong>Production.</strong> There is nothing to track. <code>sf project retrieve start --target-org myProd</code> with no member list does not mean “download the org.” Pass <code>--metadata</code>, <code>--manifest</code>, or <code>--source-dir</code>.
+      </div>
+
+      <h2 id="validate">8. Validate — <code>sf project deploy validate</code></h2>
+      <p>Validation is a deploy that does not keep the changes. Salesforce runs the same compile and the same tests, then rolls the transaction back. You use it against production so a failure never leaves a half-applied change. The command prints a <strong>job id</strong> that starts with <code>0Af</code>. Keep that id.</p>
+      <p><code>sf project deploy start --dry-run</code> is the same check. Prefer <code>sf project deploy validate</code> in scripts so nobody later deletes <code>--dry-run</code> and deploys for real.</p>
+      <div class="example">
+        <p class="example-title">Example — validate a manifest against production</p>
+        <p><code>--wait 30</code> holds the terminal for up to 30 minutes instead of returning while the job is still running. <code>RunLocalTests</code> is the usual production level: every local test, skipping managed package tests.</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy validate --manifest manifest/package.xml --target-org myProd --test-level RunLocalTests --wait 30</code></pre>
+      </div>
+      <p>Validate one class and name the test that covers it:</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy validate --metadata ApexClass:InvoiceService --metadata ApexClass:InvoiceServiceTest --target-org myProd --test-level RunSpecifiedTests --tests InvoiceServiceTest --wait 30</code></pre>
+      </div>
+      <p>Check a job that you sent to the background, or cancel one:</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy report --job-id 0Af000000000000 --target-org myProd</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy cancel --job-id 0Af000000000000 --target-org myProd</code></pre>
+      </div>
+
+      <h2 id="quick-deploy">9. Quick deploy — <code>sf project deploy quick</code></h2>
+      <p>Quick deploy applies a validation that already succeeded. It does not run tests again. Use it when production validation took a long time and you are ready to keep the change.</p>
+      <ul>
+        <li>The validate job status is Succeeded.</li>
+        <li>The validate actually ran tests. <code>NoTestRun</code> cannot be quick-deployed.</li>
+        <li>You quick deploy to the <strong>same</strong> org you validated.</li>
+        <li>The job is still inside Salesforce’s quick-deploy window (10 days on current releases).</li>
+        <li>If someone changed the same metadata in the org after the validation, quick deploy can be refused. Validate again.</li>
+      </ul>
+      <div class="example">
+        <p class="example-title">Example</p>
+        <p>Paste the job id from the validate output. The id below is a placeholder.</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy quick --job-id 0Af000000000000 --target-org myProd</code></pre>
+      </div>
+      <p>A normal deploy, when you are not promoting a previous validation, is <code>sf project deploy start</code> with the same metadata flags and a test level:</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy start --manifest manifest/package.xml --target-org myProd --test-level RunLocalTests --wait 30</code></pre>
+      </div>
+
+      <h2 id="test-levels">10. Test levels</h2>
+      <p>Pass the level with <code>--test-level</code>. For <code>RunSpecifiedTests</code>, add one <code>--tests</code> flag per class name. Those are class names, not method names. See the <a href="index.html#coverage">coverage table</a> for the 75% rules these levels feed.</p>
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th scope="col">Level</th>
+              <th scope="col">What runs</th>
+              <th scope="col">Production</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>NoTestRun</code></td>
+              <td>No Apex tests.</td>
+              <td>Only when the payload has no Apex. Rejected for Apex. Fine in a sandbox.</td>
+            </tr>
+            <tr>
+              <td><code>RunSpecifiedTests</code></td>
+              <td>Only the classes you name with <code>--tests</code>.</td>
+              <td>Yes, if those tests cover 75% of the Apex in the payload and every trigger in the payload is above 0%.</td>
+            </tr>
+            <tr>
+              <td><code>RunLocalTests</code></td>
+              <td>All tests in the org except managed-package tests.</td>
+              <td>Yes. This is the usual production choice. The 75% is org-wide.</td>
+            </tr>
+            <tr>
+              <td><code>RunAllTestsInOrg</code></td>
+              <td>Every test, including managed packages.</td>
+              <td>Yes, and slow. Use it when you have a reason to run packaged tests.</td>
+            </tr>
+            <tr>
+              <td><code>RunRelevantTests</code></td>
+              <td>Tests Salesforce selects from the Apex you are deploying.</td>
+              <td>Yes, on releases that offer this level. Read the deploy result so you know which tests ran.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="example">
+        <p class="example-title">Example — sandbox deploy that skips tests</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy start --source-dir force-app/main/default/classes --target-org mySandbox --test-level NoTestRun</code></pre>
+      </div>
+      <div class="example">
+        <p class="example-title">Example — production with named tests</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf project deploy start --metadata ApexClass:InvoiceService --metadata ApexTrigger:InvoiceTrigger --metadata ApexClass:InvoiceTriggerHandler --metadata ApexClass:InvoiceTriggerHandlerTest --target-org myProd --test-level RunSpecifiedTests --tests InvoiceServiceTest --tests InvoiceTriggerHandlerTest --wait 30</code></pre>
+      </div>
+      <p>To see coverage without deploying, run the test command. This does not change metadata in the org.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf apex run test --tests InvoiceServiceTest --code-coverage --result-format human --target-org mySandbox --wait 10</code></pre>
+      </div>
+
+      <h2 id="list-metadata">11. <code>sf org list metadata</code></h2>
+      <p>Lists the components of one type that exist in the org. Use it when Org Browser is awkward or you need the exact API name for <code>--metadata</code>. The type value is the same API name you put in <code>package.xml</code>, such as <code>Flow</code> or <code>CustomObject</code>.</p>
+      <div class="example">
+        <p class="example-title">Example — all flows, then reports in one folder</p>
+        <p>Reports, dashboards, and email templates live in folders. Pass <code>--folder</code> or the list comes back empty.</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org list metadata --metadata-type Flow --target-org mySandbox</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org list metadata --metadata-type Report --folder Sales_Reports --target-org mySandbox</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf org list metadata --metadata-type EmailTemplate --folder unfiled$public --target-org mySandbox</code></pre>
+      </div>
+      <p>To see type names rather than components, use <code>sf org list metadata-types --target-org mySandbox</code>.</p>
+
+      <h2 id="data-query">12. <code>sf data query</code></h2>
+      <p>SOQL reads <strong>records</strong>. It does not retrieve metadata XML. Use it to inspect data before a test, or to find Ids. <code>--query</code> is the SOQL string. <code>--file</code> reads SOQL from a file such as <code>scripts/soql/account.soql</code>.</p>
+      <div class="example">
+        <p class="example-title">Example — ten accounts</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf data query --query "SELECT Id, Name FROM Account LIMIT 10" --target-org mySandbox</code></pre>
+      </div>
+      <p>Apex classes are visible through the Tooling API. Add <code>--use-tooling-api</code> for that query. <code>--result-format csv</code> is easier to open in a spreadsheet than the default table.</p>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf data query --use-tooling-api --query "SELECT Name, Status FROM ApexClass WHERE Name = 'InvoiceService'" --target-org mySandbox</code></pre>
+      </div>
+      <div class="note">
+        <strong>Query is not a deploy.</strong> SOQL cannot create a field or a flow. If the goal is “get the XML,” go back to <code>sf project retrieve start</code>.
+      </div>
+
+      <h2 id="apex-run">13. <code>sf apex run</code></h2>
+      <p>Runs anonymous Apex on the org. The code is not saved as a class. Governor limits still apply. <code>System.debug</code> lines print in the terminal. Use it for a one-off check, not for something you need to ship. Anything you need to ship belongs in an <code>ApexClass</code> with a test.</p>
+      <div class="example">
+        <p class="example-title">Example — scripts/apex/whoami.apex</p>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">Apex</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="apex">System.debug(UserInfo.getUserName());
+System.debug(Limits.getLimitCallouts());</code></pre>
+      </div>
+      <div class="snippet">
+        <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+        <pre class="code"><code data-lang="bash">sf apex run --file scripts/apex/whoami.apex --target-org mySandbox</code></pre>
+      </div>
+
+      <h2 id="builder">Interactive command builder</h2>
+      <p>Choose the operation and how you want to point at metadata. The command updates as you type. Copy uses the same button as every other snippet on the site. For a production deploy of Apex, do not leave the test level on <code>NoTestRun</code>.</p>
+      <form class="builder" id="cli-builder">
+        <h3 class="panel-title">Build an <code>sf</code> command</h3>
+        <div class="builder-grid">
+          <div class="field">
+            <label for="bld-operation">Operation</label>
+            <select id="bld-operation">
+              <option value="retrieve">Retrieve — sf project retrieve start</option>
+              <option value="deploy">Deploy — sf project deploy start</option>
+              <option value="validate">Validate — sf project deploy validate</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bld-method">Target method</label>
+            <select id="bld-method">
+              <option value="metadata">Metadata type (--metadata)</option>
+              <option value="manifest">Manifest (--manifest)</option>
+              <option value="path">Source path (--source-dir)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bld-value" id="bld-value-label">Component (Type:Member)</label>
+            <input id="bld-value" type="text" spellcheck="false" autocomplete="off" placeholder="ApexClass:InvoiceService, ApexClass:InvoiceServiceTest">
+          </div>
+          <div class="field">
+            <label for="bld-org">Org alias</label>
+            <input id="bld-org" type="text" spellcheck="false" autocomplete="off" value="myOrg">
+          </div>
+          <div class="field hidden" id="bld-test-wrap">
+            <label for="bld-test-level">Test level</label>
+            <select id="bld-test-level">
+              <option value="NoTestRun">NoTestRun</option>
+              <option value="RunSpecifiedTests">RunSpecifiedTests</option>
+              <option value="RunLocalTests" selected>RunLocalTests</option>
+              <option value="RunAllTestsInOrg">RunAllTestsInOrg</option>
+              <option value="RunRelevantTests">RunRelevantTests</option>
+            </select>
+          </div>
+          <div class="field hidden" id="bld-tests-wrap">
+            <label for="bld-tests">Test classes (comma-separated)</label>
+            <input id="bld-tests" type="text" spellcheck="false" autocomplete="off" value="InvoiceServiceTest">
+          </div>
+        </div>
+        <p class="fine" id="bld-explain"></p>
+        <div class="snippet">
+          <div class="snippet-bar"><span class="snippet-label">CLI</span><button type="button" class="copy-btn">Copy</button></div>
+          <pre class="code"><code id="bld-output" data-lang="bash">sf project retrieve start --metadata ApexClass:MyClass --target-org myOrg</code></pre>
+        </div>
+        <div class="builder-actions">
+          <button type="button" class="btn btn-ghost" id="bld-reset">Load named-credential example</button>
+        </div>
+      </form>
+      <p>Next: translate Org Browser labels into these flags with the <a href="metadata-map.html">metadata map</a>.</p>
+    </main>
+  </div>
+
+  <footer class="site">
+    <div class="inner">
+      <p><a href="index.html">Home</a> · <a href="metadata-map.html">Metadata map</a></p>
+      <p>Job ids that start with <code>0Af000000000000</code> on this page are placeholders. Use the id your validate command prints. Salesforce CLI reference: <a href="https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/cli_reference.htm" target="_blank" rel="noopener">developer.salesforce.com</a>.</p>
+    </div>
+  </footer>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

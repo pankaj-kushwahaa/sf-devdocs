@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pankaj-kushwahaa.github.io/sf-devdocs/sitemap.xml

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-code-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Explore Salesforce metadata types and their coverage information. Find metadata names, understand support information, and reference Salesforce metadata coverage for development and deployment.">
+  <meta name="keywords" content="Salesforce Metadata Coverage Report, Salesforce Metadata Types, Salesforce Metadata API, Metadata Coverage Salesforce, Salesforce Metadata Reference">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://pankaj-kushwahaa.github.io/sf-devdocs/metadata-coverage.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Salesforce Metadata Coverage Report – Metadata Types">
+  <meta property="og:description" content="Explore Salesforce metadata types and their Metadata API coverage information.">
+  <meta property="og:url" content="https://pankaj-kushwahaa.github.io/sf-devdocs/metadata-coverage.html">
+  <title>Salesforce Metadata Coverage Report – Metadata Types - Sf DevDocs</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- Consistent Top Navigation Header -->
+<header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="menu-toggle" onclick="toggleMobileNav()" aria-label="Open Menu">☰</button>
+        <a href="index.html" class="brand">
+          <span class="brand-pill">SF</span> DevDocs
+        </a>
+      </div>
+
+      <nav class="nav-menu" id="navMenu" aria-label="Primary Navigation">
+        <div class="drawer-header">
+          <span>SF DevDocs Menu</span>
+          <button type="button" class="drawer-close" onclick="toggleMobileNav()" aria-label="Close Menu">✕</button>
+        </div>
+        <span class="drawer-section-label">Documentation</span>
+        <a href="index.html">Overview</a>
+        <a href="cli-tutorial.html">SF CLI Tutorial</a>
+        <a href="metadata-map.html" class="active">Metadata Coverage Map</a>
+        <a href="org-backup.html">Full Org Backup XML</a>
+      </nav>
+
+      <div class="theme-bar">
+        <button type="button" class="pill-btn" id="codeThemeBtn" onclick="toggleCodeTheme()">📄 Light Code</button>
+        <button type="button" class="pill-btn" id="siteThemeBtn" onclick="toggleSiteTheme()">🌙 Dark UI</button>
+      </div>
+    </div>
+  </header>
+  <div class="nav-backdrop" id="navBackdrop" onclick="toggleMobileNav()"></div>
+
+
+  <!-- Main Content -->
+  <main class="container">
+    <h1 class="title">Metadata Coverage &amp; <code class="inline">force-app</code> Folder Map</h1>
+    <p class="subtitle">
+      Cross-reference <strong>Common Names</strong>, <strong>VS Code Org Browser Names</strong>, <strong>SF CLI Metadata Types (<code class="inline">-m</code>)</strong>, and <strong><code class="inline">force-app/main/default/</code></strong> paths. Tap <strong>"▼ Related Bundle"</strong> on any item to expand all grouped dependencies, copy a retrieve command, or download a ready-made <code class="inline">package.xml</code>.
+    </p>
+
+        <!-- Multi-Bundle package.xml Generator -->
+    <!-- <section style="margin-top: 36px;">
+      <h2 class="heading">Multi-Bundle <code class="inline">package.xml</code> Generator</h2>
+      <p>Select multiple feature bundles below to combine all their required metadata types into one clean <code class="inline">manifest/package.xml</code> file:</p>
+
+      <div class="panel">
+        <div class="dep-grid" id="bundleCheckboxes" style="margin-top:0;"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
+          <button type="button" class="btn" onclick="downloadCombinedXml()">⬇ Download Combined package.xml</button>
+          <button type="button" class="btn-outline" onclick="clearBundleSelections()">Clear Selections</button>
+        </div>
+      </div>
+    </section> -->
+
+
+    <div class="callout tip">
+      <strong>Smart Search Tip:</strong> Typing any keyword (such as <code class="inline">ExternalCredential</code>, <code class="inline">FLS</code>, <code class="inline">FlexiPage</code>, or <code class="inline">triggers/</code>) searches both the main list and every nested dependency inside the expandable drawers.
+    </div>
+
+    <!-- Search & Category Filter Bar -->
+    <div class="panel">
+      <div class="form-grid" style="margin-bottom:0;">
+        <div class="field">
+          <label for="searchBox">Search Component, Folder, or Dependency</label>
+          <input
+            type="text"
+            id="searchBox"
+            class="input"
+            placeholder="e.g. Named Credential, ExternalCredential, LWC, Layout, Flow..."
+            onkeyup="renderCoverageMap()"
+          />
+        </div>
+
+        <div class="field">
+          <label for="catSelect">Filter by Category</label>
+          <select id="catSelect" class="select" onchange="renderCoverageMap()">
+            <option value="ALL">All Categories (47 Bundles)</option>
+            <option value="Integrations">Integrations (Named Credentials, Connected Apps, Events)</option>
+            <option value="Data Model">Data Model (Objects, Fields, Custom Metadata, Reports)</option>
+            <option value="Code & UI">Code &amp; UI (LWC, Apex Classes, Apex Triggers)</option>
+            <option value="Automation">Automation (Flows, Validation Rules, Approvals)</option>
+            <option value="Security">Security (Permission Sets, Sharing Rules, Queues)</option>
+            <option value="Experience Cloud">Experience Cloud (Sites &amp; Lightning Apps)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <!-- Metadata Mapping Table (Populated by app.js) -->
+    <div class="table-box">
+      <table class="map-table">
+        <thead>
+          <tr>
+            <th>Common Name</th>
+            <th>VS Code Org Browser Name</th>
+            <th>SF CLI Type (<code style="background:rgba(255,255,255,0.2);padding:2px 6px;border-radius:4px;">-m</code>)</th>
+            <th><code style="background:rgba(255,255,255,0.2);padding:2px 6px;border-radius:4px;">force-app/main/default/</code> Path</th>
+            <th>Grouped Dependencies</th>
+          </tr>
+        </thead>
+        <tbody id="coverageBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Consistent Footer -->
+  <footer class="footer">
+    SF DevDocs — Aligned with the
+    <a href="https://developer.salesforce.com/docs/success/metadata-coverage-report/references/coverage-report/metadata-coverage-report.html" target="_blank" rel="noopener">
+      Official Salesforce Metadata Coverage Report
+    </a>
+  </footer>
+
+  <div id="toast">Copied to clipboard!</div>
+  <script src="js/script.js"></script>
+</body>
+</html>

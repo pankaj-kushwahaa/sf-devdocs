@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-code-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Learn commonly used Salesforce CLI commands with practical examples. Explore commands for org authentication, metadata retrieval, deployment, and Salesforce development." />
+  <meta name="keywords" content="Salesforce CLI Commands, Salesforce CLI Tutorial, SF CLI, Salesforce Command Line, Salesforce Metadata Retrieve, Salesforce Deployment Commands">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical"  href="https://pankaj-kushwahaa.github.io/sf-devdocs/cli-tutorial.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Salesforce CLI Commands – Practical Developer Guide">
+  <meta property="og:description" content="A practical guide to commonly used Salesforce CLI commands with examples.">
+  <meta property="og:url" content="https://pankaj-kushwahaa.github.io/sf-devdocs/cli-tutorial.html">
+
+  <title>Salesforce CLI Commands – Practical Developer Guide</title>
+  <title>SF CLI Full Tutorial — SF DevDocs</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- Consistent Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="menu-toggle" onclick="toggleMobileNav()" aria-label="Open Menu">☰</button>
+        <a href="index.html" class="brand">
+          <span class="brand-pill">SF</span> DevDocs
+        </a>
+      </div>
+
+      <nav class="nav-menu" id="navMenu" aria-label="Primary Navigation">
+        <div class="drawer-header">
+          <span>SF DevDocs Menu</span>
+          <button type="button" class="drawer-close" onclick="toggleMobileNav()" aria-label="Close Menu">✕</button>
+        </div>
+        <span class="drawer-section-label">Documentation</span>
+        <a href="index.html">Overview</a>
+        <a href="cli-tutorial.html" class="active">SF CLI Tutorial</a>
+        <a href="metadata-map.html">Metadata Coverage Map</a>
+        <a href="org-backup.html">Full Org Backup XML</a>
+      </nav>
+
+      <div class="theme-bar">
+        <button type="button" class="pill-btn" id="codeThemeBtn" onclick="toggleCodeTheme()">📄 Light Code</button>
+        <button type="button" class="pill-btn" id="siteThemeBtn" onclick="toggleSiteTheme()">🌙 Dark UI</button>
+      </div>
+    </div>
+  </header>
+  <div class="nav-backdrop" id="navBackdrop" onclick="toggleMobileNav()"></div>
+
+  <!-- Main Content -->
+  <main class="container">
+    <h1 class="title">Complete Salesforce CLI (<code class="inline">sf</code>) Tutorial</h1>
+    <p class="subtitle">
+      Master every essential <code class="inline">sf</code> command with plain-English explanations, copy buttons, and a live command builder for Sandboxes, Scratch Orgs, and Production.
+    </p>
+
+    <!-- Mobile-Friendly Quick Jump Pills -->
+    <div class="jump-pills" aria-label="Quick Topic Jump">
+      <a href="#cli-builder">CLI Builder</a>
+      <a href="#step-1">1. Setup &amp; Login</a>
+      <a href="#step-2">2. Retrieve Metadata</a>
+      <a href="#step-3">3. Validate &amp; Deploy</a>
+      <a href="#step-4">4. Test Levels</a>
+      <a href="#step-5">5. List Metadata &amp; SOQL</a>
+      <a href="#step-6">6. Scratch Orgs</a>
+    </div>
+
+    <!-- Interactive CLI Command Builder -->
+    <section id="cli-builder">
+      <h2 class="heading">Interactive SF CLI Command Builder</h2>
+      <div class="panel">
+        <div class="form-grid">
+          <div class="field">
+            <label for="cliOp">Operation</label>
+            <select id="cliOp" class="select" onchange="updateCliCommand()">
+              <option value="retrieve">Retrieve Metadata (Pull)</option>
+              <option value="deploy">Deploy Metadata (Push)</option>
+              <option value="validate">Validate Only (Dry Run)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="cliMode">Target Method</label>
+            <select id="cliMode" class="select" onchange="updateCliCommand()">
+              <option value="metadata">Metadata Type:Name (-m)</option>
+              <option value="manifest">Manifest File (-x)</option>
+              <option value="sourcepath">Local Folder Path (-d)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="cliTarget">Component / File / Path</label>
+            <input type="text" id="cliTarget" class="input" value="CustomObject:Account" onkeyup="updateCliCommand()" />
+          </div>
+
+          <div class="field">
+            <label for="cliOrg">Target Org Alias</label>
+            <input type="text" id="cliOrg" class="input" value="my-sandbox" onkeyup="updateCliCommand()" />
+          </div>
+
+          <div class="field">
+            <label for="cliTestLevel">Test Level (Deploy/Validate)</label>
+            <select id="cliTestLevel" class="select" onchange="updateCliCommand()">
+              <option value="Default">Default (Org Standard)</option>
+              <option value="NoTestRun">NoTestRun (Sandboxes Only)</option>
+              <option value="RunSpecifiedTests">RunSpecifiedTests</option>
+              <option value="RunLocalTests">RunLocalTests (Production)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="code-box" style="margin:0;">
+          <div class="code-bar">
+            <span class="code-title">Generated Terminal Command</span>
+            <button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button>
+          </div>
+          <pre class="code-content" id="cliOutput">sf project retrieve start --metadata "CustomObject:Account" --target-org my-sandbox</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 1 -->
+    <section id="step-1">
+      <h2 class="heading">1. Project Setup &amp; Org Authentication</h2>
+      <p>Create a standard Salesforce DX workspace with <code class="inline">sf project generate</code> and authorize your Sandbox or Production org.</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-title">Terminal — Project Setup &amp; Login</span>
+          <button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre class="code-content"># 1. Generate a new Salesforce DX project
+sf project generate --name my-salesforce-app
+
+# 2. Authorize a Sandbox or Developer Org (uses ://salesforce.com)
+sf org login web --alias dev-sandbox --instance-url https://://salesforce.com
+
+# 3. Authorize a Production or Developer Edition Org (uses ://salesforce.com)
+sf org login web --alias prod-org --instance-url https://://salesforce.com
+
+# 4. Set default org, list connected orgs, and open in browser
+sf config set target-org=dev-sandbox
+sf org list
+sf org open --target-org dev-sandbox</pre>
+      </div>
+    </section>
+
+    <!-- Step 2 -->
+    <section id="step-2">
+      <h2 class="heading">2. Retrieving Metadata (4 Common Patterns)</h2>
+      <p>Use <code class="inline">sf project retrieve start</code> to download metadata XML from Salesforce into your local <code class="inline">force-app/main/default/</code> folder.</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-title">Terminal — Retrieve Commands</span>
+          <button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre class="code-content"># A. Retrieve a single component by MetadataType:APIName
+sf project retrieve start --metadata "ApexClass:AccountController" --target-org dev-sandbox
+
+# B. Retrieve multiple related components together in one command
+sf project retrieve start -m "CustomObject:Invoice__c" -m "Layout:Invoice__c-Invoice Layout" -m "PermissionSet:Invoice_Access" --target-org dev-sandbox
+
+# C. Retrieve everything listed inside manifest/package.xml
+sf project retrieve start --manifest manifest/package.xml --target-org dev-sandbox
+
+# D. Auto-retrieve all UI changes made in a Source-Tracked Sandbox or Scratch Org
+sf project retrieve start --target-org dev-sandbox</pre>
+      </div>
+      <div class="callout tip">
+        <strong>Pro Tip:</strong> Retrieving a <code class="inline">PermissionSet</code> in the <em>same</em> command as a <code class="inline">CustomObject</code> or <code class="inline">ApexClass</code> automatically captures the Field-Level Security (FLS) and Apex access for those exact components.
+      </div>
+    </section>
+
+    <!-- Step 3 -->
+    <section id="step-3">
+      <h2 class="heading">3. Validating &amp; Deploying Metadata</h2>
+      <p>Always run a <strong>dry-run validation</strong> before deploying to Production to check XML dependencies and Apex test coverage without saving changes.</p>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-title">Terminal — Validate, Quick Deploy &amp; Deploy</span>
+          <button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre class="code-content"># 1. Validate deployment against Production (Dry Run)
+sf project deploy validate --manifest manifest/package.xml --test-level RunLocalTests --target-org prod-org
+
+# 2. Quick Deploy a validated package using the Job ID from step 1
+sf project deploy quick --job-id 0AfXXXXXXXXXXXX --target-org prod-org
+
+# 3. Deploy to Production running only specific test classes (Fastest)
+sf project deploy start --manifest manifest/package.xml --test-level RunSpecifiedTests --tests InvoiceTriggerTest,AccountCtrlTest --target-org prod-org
+
+# 4. Deploy a local folder to a Sandbox without running tests
+sf project deploy start --source-dir force-app/main/default/lwc --test-level NoTestRun --target-org dev-sandbox</pre>
+      </div>
+    </section>
+    <!-- Step 4 -->
+    <section id="step-4">
+      <h2 class="heading">4. Test Levels &amp; Production Coverage Rules</h2>
+      <div class="table-box">
+        <table class="map-table">
+          <thead>
+            <tr>
+              <th>Test Level Flag</th>
+              <th>What Runs</th>
+              <th>Allowed in Production?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="main-row">
+              <td data-label="Test Level Flag"><code class="inline">NoTestRun</code></td>
+              <td data-label="What Runs">Skips all Apex tests.</td>
+              <td data-label="Allowed in Production?"><strong>No</strong> (Sandboxes &amp; Scratch Orgs only)</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Test Level Flag"><code class="inline">RunSpecifiedTests</code></td>
+              <td data-label="What Runs">Runs only the test classes listed in <code class="inline">--tests</code>.</td>
+              <td data-label="Allowed in Production?"><strong>Yes</strong> (Best for fast releases)</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Test Level Flag"><code class="inline">RunLocalTests</code></td>
+              <td data-label="What Runs">Runs all org tests except managed package tests.</td>
+              <td data-label="Allowed in Production?"><strong>Yes</strong> (Default for Apex deployments)</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Test Level Flag"><code class="inline">RunAllTestsInOrg</code></td>
+              <td data-label="What Runs">Runs local tests plus all managed package tests.</td>
+              <td data-label="Allowed in Production?"><strong>Yes</strong> (Slowest option)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Step 5 -->
+    <section id="step-5">
+      <h2 class="heading">5. Discover Org Metadata, Run SOQL &amp; Anonymous Apex</h2>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-title">Terminal — Discovery &amp; Data Utilities</span>
+          <button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre class="code-content"># 1. List exact API names of Layouts, Flows, or Email Templates in an org
+sf org list metadata --metadata-type Layout --target-org dev-sandbox
+sf org list metadata --metadata-type Flow --target-org dev-sandbox
+
+# 2. Run a live SOQL query in your terminal
+sf data query --query "SELECT Id, Name, DeveloperName FROM PermissionSet LIMIT 10" --target-org dev-sandbox
+
+# 3. Execute Anonymous Apex and stream real-time debug logs
+sf apex run --file scripts/apex/seedData.apex --target-org dev-sandbox
+sf apex tail log --target-org dev-sandbox</pre>
+      </div>
+    </section>
+
+    <!-- Step 6 -->
+    <section id="step-6">
+      <h2 class="heading">6. Scratch Orgs &amp; Source Tracking Workflow</h2>
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-title">Terminal — Scratch Org Lifecycle</span>
+          <button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre class="code-content"># 1. Create a 14-day Scratch Org
+sf org create scratch --definition-file config/project-scratch-def.json --alias feature-scratch --duration-days 14 --set-default
+
+# 2. Preview differences, push local code, and pull Setup UI changes
+sf project retrieve preview --target-org feature-scratch
+sf project deploy start --target-org feature-scratch
+sf project retrieve start --target-org feature-scratch</pre>
+      </div>
+    </section>
+
+        <!-- Step 7: Common Deployment Errors -->
+    <section id="step-7">
+      <h2 class="heading">7. Top Metadata Deployment Errors &amp; Instant Fixes</h2>
+      <div class="table-box">
+        <table class="map-table">
+          <thead>
+            <tr>
+              <th>Deployment Error Message</th>
+              <th>Root Cause</th>
+              <th>Exact Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="main-row">
+              <td data-label="Error Message"><code class="inline">In field: field - no CustomField named Obj__c.Field__c found</code></td>
+              <td data-label="Root Cause">You deployed a Layout, FlexiPage, or PermissionSet referencing a field that is missing from your package or target org.</td>
+              <td data-label="Exact Fix">Include <code class="inline">CustomField:Obj__c.Field__c</code> in the same deployment.</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Error Message"><code class="inline">The following triggers have 0% code coverage</code></td>
+              <td data-label="Root Cause">Every Apex Trigger deployed to Production must have at least 1% coverage (at least 1 line executed).</td>
+              <td data-label="Exact Fix">Write a unit test performing <code class="inline">insert</code>/<code class="inline">update</code> on the trigger's sObject and pass it in <code class="inline">--tests</code>.</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Error Message"><code class="inline">External Credential Principal access denied / 401</code></td>
+              <td data-label="Root Cause"><code class="inline">NamedCredential</code> was deployed without its <code class="inline">ExternalCredential</code> or <code class="inline">PermissionSet</code> Principal mapping.</td>
+              <td data-label="Exact Fix">Deploy <code class="inline">ExternalCredential</code> + <code class="inline">PermissionSet</code> together and re-enter the secret in Setup.</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Error Message"><code class="inline">Cannot find Lightning Component Bundle</code></td>
+              <td data-label="Root Cause">A FlexiPage or Quick Action references an LWC whose <code class="inline">&lt;isExposed&gt;</code> is false or wasn't included.</td>
+              <td data-label="Exact Fix">Set <code class="inline">&lt;isExposed&gt;true&lt;/isExposed&gt;</code> in <code class="inline">.js-meta.xml</code> and deploy <code class="inline">LightningComponentBundle</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Multi-Bundle package.xml Generator -->
+    <section style="margin-top: 36px;">
+      <h2 class="heading">Multi-Bundle <code class="inline">package.xml</code> Generator</h2>
+      <p>Select multiple feature bundles below to combine all their required metadata types into one clean <code class="inline">manifest/package.xml</code> file:</p>
+
+      <div class="panel">
+        <div class="dep-grid" id="bundleCheckboxes" style="margin-top:0;"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
+          <button type="button" class="btn" onclick="downloadCombinedXml()">⬇ Download Combined package.xml</button>
+          <button type="button" class="btn-outline" onclick="clearBundleSelections()">Clear Selections</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Consistent Footer -->
+  <footer class="footer">
+    SF DevDocs — Aligned with the
+    <a href="https://developer.salesforce.com/docs/success/metadata-coverage-report/references/coverage-report/metadata-coverage-report.html" target="_blank" rel="noopener">
+      Official Salesforce Metadata Coverage Report
+    </a>
+  </footer>
+
+  <div id="toast">Copied to clipboard!</div>
+  <script src="js/script.js"></script>
+</body>
+</html>

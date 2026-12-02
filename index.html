@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-code-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Explore useful Salesforce developer resources, CLI commands, package.xml metadata retrieval, and Salesforce metadata coverage information.">
+  <meta name="keywords" content="Salesforce Developer Tools, Salesforce CLI, Salesforce package.xml, Salesforce Metadata, Salesforce Development">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://pankaj-kushwahaa.github.io/sf-devdocs/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Salesforce Developer Tools & Resources">
+  <meta property="og:description" content="Useful Salesforce developer tools, CLI tutorials, package.xml resources, and metadata coverage information.">
+  <meta property="og:url" content="https://pankaj-kushwahaa.github.io/sf-devdocs/">
+
+  <title>SF DevDocs — Salesforce CLI &amp; Metadata Dependency Reference</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- Consistent Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="menu-toggle" onclick="toggleMobileNav()" aria-label="Open Menu">☰</button>
+        <a href="index.html" class="brand">
+          <span class="brand-pill">SF</span> DevDocs
+        </a>
+      </div>
+
+      <nav class="nav-menu" id="navMenu" aria-label="Primary Navigation">
+        <div class="drawer-header">
+          <span>SF DevDocs Menu</span>
+          <button type="button" class="drawer-close" onclick="toggleMobileNav()" aria-label="Close Menu">✕</button>
+        </div>
+        <span class="drawer-section-label">Documentation</span>
+        <a href="index.html" class="active">Overview</a>
+        <a href="cli-tutorial.html">SF CLI Tutorial</a>
+        <a href="metadata-map.html">Metadata Coverage Map</a>
+        <a href="org-backup.html">Full Org Backup XML</a>
+      </nav>
+
+      <div class="theme-bar">
+        <button type="button" class="pill-btn" id="codeThemeBtn" onclick="toggleCodeTheme()">📄 Light Code</button>
+        <button type="button" class="pill-btn" id="siteThemeBtn" onclick="toggleSiteTheme()">🌙 Dark UI</button>
+      </div>
+    </div>
+  </header>
+  <div class="nav-backdrop" id="navBackdrop" onclick="toggleMobileNav()"></div>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- Hero Banner -->
+    <section class="hero">
+      <h1>Salesforce CLI &amp; Metadata Dependency Reference</h1>
+      <p>
+        A mobile-friendly developer guide mapping <strong>VS Code Org Browser</strong> names, <strong>Salesforce CLI (<code style="background:rgba(255,255,255,0.2);padding:2px 6px;border-radius:4px;">sf</code>)</strong> metadata types, <code style="background:rgba(255,255,255,0.2);padding:2px 6px;border-radius:4px;">force-app</code> folder paths, and grouped component bundles so your deployments never fail due to missing dependencies.
+      </p>
+      <div class="hero-btns">
+      </div>
+    </section>
+
+    <!-- Core Foundations Section -->
+    <section>
+      <h2 class="heading">How Salesforce Metadata, Org Browser &amp; CLI Work Together</h2>
+      <p>
+        Every configuration you build in Salesforce Setup is stored behind the scenes as an XML file. Understanding how these layers connect removes the confusion from retrieving and deploying changes:
+      </p>
+
+      <div class="table-box">
+        <table class="map-table">
+          <thead>
+            <tr>
+              <th>Layer / Tool</th>
+              <th>What It Does</th>
+              <th>Where You Use It</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="main-row">
+              <td data-label="Layer / Tool"><strong>Metadata XML (SFDX Format)</strong></td>
+              <td data-label="What It Does">Breaks configurations into modular XML files so teams can track changes in Git without conflicts.</td>
+              <td data-label="Where You Use It"><code class="inline">force-app/main/default/</code></td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Layer / Tool"><strong>Salesforce CLI (<code class="inline">sf</code>)</strong></td>
+              <td data-label="What It Does">Command-line engine that talks to Metadata and Tooling APIs to retrieve, validate, and deploy XML.</td>
+              <td data-label="Where You Use It">VS Code Terminal / CI/CD</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Layer / Tool"><strong>VS Code Org Browser</strong></td>
+              <td data-label="What It Does">Visual cloud sidebar in VS Code. Clicking the download icon runs <code class="inline">sf project retrieve start</code> for that single item.</td>
+              <td data-label="Where You Use It">VS Code Cloud Icon</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Layer / Tool"><strong>Manifest (<code class="inline">package.xml</code>)</strong></td>
+              <td data-label="What It Does">An XML shopping list specifying exact metadata types and API names to pull or push in one batch.</td>
+              <td data-label="Where You Use It"><code class="inline">manifest/package.xml</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <strong>Why Retrieving One Item Is Rarely Enough:</strong> Retrieving a <code class="inline">CustomObject</code> pulls its fields and validation rules, but it does <strong>not</strong> pull its Page Layout, Lightning Record Page, Triggers, or Field-Level Security (Permission Sets). Always check the grouped dependencies in the <a href="metadata-map.html">Metadata Coverage Map</a> before deploying.
+      </div>
+    </section>
+
+    <!-- Starter package.xml Template -->
+    <section>
+      <h2 class="heading">Starter <code class="inline">manifest/package.xml</code> Template</h2>
+      <p>
+        Use a clean <code class="inline">package.xml</code> file in your project to retrieve or deploy multiple related metadata types in a single batch:
+      </p>
+
+      <div class="code-box">
+        <div class="code-bar">
+          <span class="code-title">manifest/package.xml</span>
+          <button type="button" class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre class="code-content">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;Package xmlns="http://sforce.com"&gt;
+    &lt;types&gt;
+        &lt;members&gt;Account&lt;/members&gt;
+        &lt;name&gt;CustomObject&lt;/name&gt;
+    &lt;/types&gt;
+    &lt;types&gt;
+        &lt;members&gt;Account-Account Layout&lt;/members&gt;
+        &lt;name&gt;Layout&lt;/name&gt;
+    &lt;/types&gt;
+    &lt;types&gt;
+        &lt;members&gt;Sales_User_Permissions&lt;/members&gt;
+        &lt;name&gt;PermissionSet&lt;/name&gt;
+    &lt;/types&gt;
+    &lt;version&gt;62.0&lt;/version&gt;
+&lt;/Package&gt;</pre>
+      </div>
+    </section>
+
+    <!-- Test Coverage Rules -->
+    <section>
+      <h2 class="heading">Production &amp; AppExchange Test Coverage Rules</h2>
+      <div class="table-box">
+        <table class="map-table">
+          <thead>
+            <tr>
+              <th>Requirement</th>
+              <th>Minimum Threshold</th>
+              <th>Deployment Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="main-row">
+              <td data-label="Requirement"><strong>Overall Apex Code Coverage</strong></td>
+              <td data-label="Minimum Threshold"><strong>75%</strong></td>
+              <td data-label="Deployment Behavior">Total covered lines across all Apex classes and triggers in the target Production org.</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Requirement"><strong>Individual Apex Trigger Coverage</strong></td>
+              <td data-label="Minimum Threshold"><strong>&gt; 0% (At least 1 line)</strong></td>
+              <td data-label="Deployment Behavior">Every trigger included in a deployment must be executed by at least one unit test.</td>
+            </tr>
+            <tr class="main-row">
+              <td data-label="Requirement"><strong>Active Flow Test Coverage</strong></td>
+              <td data-label="Minimum Threshold"><strong>75% (When enabled in Org)</strong></td>
+              <td data-label="Deployment Behavior">Applies to active autolaunched and record-triggered flows if Process Automation Settings enforce flow coverage.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Consistent Footer -->
+  <footer class="footer">
+    SF DevDocs — Aligned with the
+    <a href="https://developer.salesforce.com/docs/success/metadata-coverage-report/references/coverage-report/metadata-coverage-report.html" target="_blank" rel="noopener">
+      Official Salesforce Metadata Coverage Report
+    </a>
+  </footer>
+
+  <div id="toast">Copied to clipboard!</div>
+  <script src="js/script.js"></script>
+</body>
+</html>
